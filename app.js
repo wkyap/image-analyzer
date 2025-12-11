@@ -372,7 +372,7 @@ async function getApiKey() {
 
 async function getModel() {
     const setting = await db.settings.get('model');
-    return setting?.value || 'gpt-4o';
+    return setting?.value || 'gpt-5.1';
 }
 
 async function getMaxTokens() {
