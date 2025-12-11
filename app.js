@@ -634,17 +634,33 @@ async function callOpenAI(messages, apiKey) {
     const model = await getModel();
     const maxTokens = await getMaxTokens();
     
+    // GPT-5.x, GPT-4.1, and O-series models use max_completion_tokens
+    // Older models (GPT-4o, GPT-4) use max_tokens
+    const useNewTokenParam = model.startsWith('gpt-5') || 
+                             model.startsWith('gpt-4.1') || 
+                             model.startsWith('o1') || 
+                             model.startsWith('o3') ||
+                             model.startsWith('o4');
+    
+    const requestBody = {
+        model,
+        messages: [{ role: 'system', content: LAB_SYSTEM_PROMPT }, ...messages]
+    };
+    
+    // Use the correct parameter name based on model
+    if (useNewTokenParam) {
+        requestBody.max_completion_tokens = maxTokens;
+    } else {
+        requestBody.max_tokens = maxTokens;
+    }
+    
     const response = await fetch('https://api.openai.com/v1/chat/completions', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${apiKey}`
         },
-        body: JSON.stringify({
-            model,
-            messages: [{ role: 'system', content: LAB_SYSTEM_PROMPT }, ...messages],
-            max_tokens: maxTokens
-        })
+        body: JSON.stringify(requestBody)
     });
     
     if (!response.ok) {
